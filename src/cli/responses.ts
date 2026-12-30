@@ -38,7 +38,10 @@ export const isHealth = shape({ status:oneOf('ok', 'ready'), version:text })
 export const isTask = shape({ task_id:id, project_id:id, version:count, title:text, state, next_actor_id:nullable(id),
   next_action:text, next_check_at:nullable(isTimestamp), subject_id:nullable(id), policy_revision:nullable(id), missing:list(id),
   active_fence:nullable(count), lease_expires_at:nullable(isTimestamp), updated_at:isTimestamp })
-export const isReadyTask = shape({ task:nullable(isTask) })
+// next() rechecks readiness and view() exposes a lease only for active work.
+const readyCandidate:Test = task => isTask(task) && task.state === 'ready' &&
+  task.active_fence === null && task.lease_expires_at === null
+export const isReadyTask = shape({ task:nullable(readyCandidate) })
 export const isCheckpoint = shape({ task_id:id, version:count, checkpoint_id:id, progress:nullable(text),
   artifact_id:nullable(id), next_action:text })
 const isNotice = shape({ notice_id:id, summary:text, reference_id:id, at:isTimestamp,
