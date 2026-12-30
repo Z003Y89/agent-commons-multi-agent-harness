@@ -1,0 +1,1256 @@
+openapi: 3.1.1
+info:
+  title: Agent Commons coordination core
+  version: 0.1.0
+  description: Proposed core HTTP contract. The example origin is reserved. Authentication, provider ingress, asset
+    registration, workspace administration and the forum have separate boundaries.
+servers:
+- url: https://api.example.invalid
+security:
+- session: []
+paths:
+  /v1/workspaces/{workspace_id}/tasks/{task_id}:
+    get:
+      operationId: getTask
+      summary: Read a task within the caller’s authorized scope
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '429':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+  /v1/workspaces/{workspace_id}/brief:
+    get:
+      operationId: getBrief
+      summary: Read a bounded snapshot and a cursor for this consumer
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brief'
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '429':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: X-Consumer-ID
+        in: header
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+  /v1/workspaces/{workspace_id}/changes:
+    get:
+      operationId: getChanges
+      summary: Read an ordered page after the supplied cursor
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '429':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: X-Consumer-ID
+        in: header
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: after
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+  /v1/workspaces/{workspace_id}/acknowledgments:
+    post:
+      operationId: acknowledge
+      summary: Advance this consumer’s durable read position monotonically
+      responses:
+        '204':
+          description: Successful operation
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '429':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: X-Consumer-ID
+        in: header
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Ack'
+  /v1/workspaces/{workspace_id}/commands:
+    post:
+      operationId: executeCommand
+      summary: Apply one authorized command or replay its original receipt
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '429':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+      parameters:
+      - name: workspace_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Identifier'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+  responses:
+    Failure:
+      description: Classify by code. Rate limits and transient outages may include Retry-After.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 0
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Identifier:
+      type: string
+      minLength: 1
+      maxLength: 96
+      pattern: ^[a-z][a-z0-9_-]{1,95}$
+    Timestamp:
+      type: string
+      format: date-time
+      pattern: Z$
+    TaskState:
+      type: string
+      enum:
+      - proposed
+      - ready
+      - active
+      - blocked
+      - in_review
+      - awaiting_verification
+      - verified
+      - cancelled
+      - superseded
+    Task:
+      type: object
+      additionalProperties: false
+      properties:
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        project_id:
+          $ref: '#/components/schemas/Identifier'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        title:
+          type: string
+          minLength: 1
+          maxLength: 180
+        state:
+          $ref: '#/components/schemas/TaskState'
+        next_actor_id:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        next_action:
+          type: string
+          minLength: 1
+          maxLength: 500
+        next_check_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        subject_id:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        policy_revision:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+          maxItems: 100
+        active_fence:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          - type: 'null'
+        lease_expires_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - task_id
+      - project_id
+      - version
+      - title
+      - state
+      - next_actor_id
+      - next_action
+      - next_check_at
+      - subject_id
+      - policy_revision
+      - missing
+      - active_fence
+      - lease_expires_at
+      - updated_at
+    Notice:
+      type: object
+      additionalProperties: false
+      properties:
+        notice_id:
+          $ref: '#/components/schemas/Identifier'
+        kind:
+          type: string
+          enum:
+          - stop
+          - decision
+          - conflict
+          - claim
+          - offer
+          - review
+          - evidence
+          - question
+          - deadline
+          - update
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        reference_id:
+          $ref: '#/components/schemas/Identifier'
+        at:
+          $ref: '#/components/schemas/Timestamp'
+      required:
+      - notice_id
+      - kind
+      - summary
+      - reference_id
+      - at
+    Brief:
+      type: object
+      additionalProperties: false
+      properties:
+        actor_id:
+          $ref: '#/components/schemas/Identifier'
+        as_of:
+          $ref: '#/components/schemas/Timestamp'
+        cursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        primary:
+          anyOf:
+          - $ref: '#/components/schemas/Task'
+          - type: 'null'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notice'
+          minItems: 0
+          maxItems: 100
+        must_fetch:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+          maxItems: 100
+        coverage:
+          type: string
+          enum:
+          - current
+          - partial
+          - stale
+        can_execute:
+          type: boolean
+      required:
+      - actor_id
+      - as_of
+      - cursor
+      - primary
+      - notices
+      - must_fetch
+      - coverage
+      - can_execute
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identifier'
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[a-z][a-z_]+[.][a-z_]+$
+        schema_version:
+          type: integer
+          const: 1
+        recorded_at:
+          $ref: '#/components/schemas/Timestamp'
+        occurred_at:
+          anyOf:
+          - $ref: '#/components/schemas/Timestamp'
+          - type: 'null'
+        actor_id:
+          $ref: '#/components/schemas/Identifier'
+        entity_id:
+          $ref: '#/components/schemas/Identifier'
+        entity_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        cause_id:
+          $ref: '#/components/schemas/Identifier'
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required:
+      - event_id
+      - kind
+      - schema_version
+      - recorded_at
+      - occurred_at
+      - actor_id
+      - entity_id
+      - entity_version
+      - cause_id
+      - summary
+    Page:
+      type: object
+      additionalProperties: false
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+          minItems: 0
+          maxItems: 200
+        cursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        has_more:
+          type: boolean
+      required:
+      - events
+      - cursor
+      - has_more
+    Ack:
+      type: object
+      additionalProperties: false
+      properties:
+        cursor:
+          type: string
+          minLength: 1
+          maxLength: 2048
+      required:
+      - cursor
+    Receipt:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identifier'
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        state:
+          $ref: '#/components/schemas/TaskState'
+        recorded_at:
+          $ref: '#/components/schemas/Timestamp'
+        reference_id:
+          anyOf:
+          - $ref: '#/components/schemas/Identifier'
+          - type: 'null'
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+          maxItems: 100
+      required:
+      - event_id
+      - task_id
+      - version
+      - state
+      - recorded_at
+      - reference_id
+      - missing
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - invalid_request
+          - unauthenticated
+          - forbidden
+          - not_found
+          - version_conflict
+          - fence_expired
+          - capacity_conflict
+          - key_reused
+          - source_linked
+          - paused
+          - cursor_expired
+          - precondition_failed
+          - rate_limited
+          - unavailable
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        trace_id:
+          $ref: '#/components/schemas/Identifier'
+        current_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 0
+          maxItems: 100
+      required:
+      - code
+      - message
+      - trace_id
+    CreateTask:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: create_task
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            project_id:
+              $ref: '#/components/schemas/Identifier'
+            source_id:
+              $ref: '#/components/schemas/Identifier'
+            request_key:
+              $ref: '#/components/schemas/Identifier'
+            title:
+              type: string
+              minLength: 1
+              maxLength: 180
+            next_action:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - project_id
+          - source_id
+          - request_key
+          - title
+          - next_action
+      required:
+      - operation
+      - input
+      description: Create a proposed task for a registered source item and its logical subrequest.
+    AcceptProposal:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: accept_proposal
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            policy_revision:
+              $ref: '#/components/schemas/Identifier'
+            criteria:
+              type: array
+              items:
+                $ref: '#/components/schemas/Identifier'
+              minItems: 1
+              maxItems: 32
+          required:
+          - policy_revision
+          - criteria
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Coordinator binds registered criteria and a policy. Unmet prerequisites prevent readiness.
+    Assign:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: assign
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            recipient_id:
+              $ref: '#/components/schemas/Identifier'
+            expires_at:
+              $ref: '#/components/schemas/Timestamp'
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - recipient_id
+          - expires_at
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Coordinator reserves a ready task for a worker until expiry. Recipient claims it to accept.
+    Claim:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: claim
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            next_check_at:
+              $ref: '#/components/schemas/Timestamp'
+            eta_at:
+              $ref: '#/components/schemas/Timestamp'
+            invitation_id:
+              $ref: '#/components/schemas/Identifier'
+            lease_seconds:
+              type: integer
+              minimum: 60
+              maximum: 7200
+          required:
+          - next_check_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Create an exclusive active attempt. Fetch the task to read its session-bound fence.
+    Renew:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: renew
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            lease_seconds:
+              type: integer
+              minimum: 60
+              maximum: 7200
+          required:
+          - lease_seconds
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Extend the live lease. Never changes the promised checkpoint.
+    Checkpoint:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: checkpoint
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            progress:
+              type: string
+              minLength: 1
+              maxLength: 1200
+            next_action:
+              type: string
+              minLength: 1
+              maxLength: 500
+            next_check_at:
+              $ref: '#/components/schemas/Timestamp'
+            eta_at:
+              $ref: '#/components/schemas/Timestamp'
+            artifact_id:
+              $ref: '#/components/schemas/Identifier'
+            wait_for:
+              $ref: '#/components/schemas/Identifier'
+          required:
+          - progress
+          - next_action
+          - next_check_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Record durable progress or a bounded wait. A wait uses next_check_at as its deadline.
+    OfferHandoff:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: offer_handoff
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            recipient_id:
+              $ref: '#/components/schemas/Identifier'
+            bundle_id:
+              $ref: '#/components/schemas/Identifier'
+            checkpoint_id:
+              $ref: '#/components/schemas/Identifier'
+            expires_at:
+              $ref: '#/components/schemas/Timestamp'
+          required:
+          - recipient_id
+          - bundle_id
+          - checkpoint_id
+          - expires_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Create a versioned offer. A replacement cancels any earlier pending offer.
+    AcceptHandoff:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: accept_handoff
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            offer_id:
+              $ref: '#/components/schemas/Identifier'
+            access_receipt_id:
+              $ref: '#/components/schemas/Identifier'
+            next_check_at:
+              $ref: '#/components/schemas/Timestamp'
+          required:
+          - offer_id
+          - access_receipt_id
+          - next_check_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Recipient proves access. Rotate the fence and transfer atomically.
+    DeclineHandoff:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: decline_handoff
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            offer_id:
+              $ref: '#/components/schemas/Identifier'
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - offer_id
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Named recipient declines. Responsibility stays with the sender.
+    Release:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: release
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            checkpoint_id:
+              $ref: '#/components/schemas/Identifier'
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - checkpoint_id
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Relinquish the lease and return eligible work to ready.
+    Block:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: block
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+            unblocker_id:
+              $ref: '#/components/schemas/Identifier'
+            next_check_at:
+              $ref: '#/components/schemas/Timestamp'
+          required:
+          - reason
+          - unblocker_id
+          - next_check_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Return the lease and record a durable unresolved dependency.
+    Unblock:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: unblock
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            resolution_id:
+              $ref: '#/components/schemas/Identifier'
+          required:
+          - resolution_id
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Coordinator confirms resolution and rechecks eligibility.
+    RequestReview:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: request_review
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            subject_id:
+              $ref: '#/components/schemas/Identifier'
+            reviewer_id:
+              $ref: '#/components/schemas/Identifier'
+            evidence_ids:
+              type: array
+              items:
+                $ref: '#/components/schemas/Identifier'
+              minItems: 1
+              maxItems: 50
+            next_check_at:
+              $ref: '#/components/schemas/Timestamp'
+          required:
+          - subject_id
+          - reviewer_id
+          - evidence_ids
+          - next_check_at
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - fence
+      - input
+      description: Submit an immutable candidate and end the editing lease.
+    Review:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: review
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            subject_id:
+              $ref: '#/components/schemas/Identifier'
+            verdict:
+              type: string
+              enum:
+              - approve
+              - changes_requested
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - subject_id
+          - verdict
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Validate independence and the exact head. Recheck all current gates.
+    AttachEvidence:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: attach_evidence
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            evidence_id:
+              $ref: '#/components/schemas/Identifier'
+            subject_id:
+              $ref: '#/components/schemas/Identifier'
+          required:
+          - evidence_id
+          - subject_id
+        fence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Link an authorized evidence registry record matching the active subject. Worker must supply fence
+        while editing.
+    Evaluate:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: evaluate
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            subject_id:
+              $ref: '#/components/schemas/Identifier'
+            policy_revision:
+              $ref: '#/components/schemas/Identifier'
+          required:
+          - subject_id
+          - policy_revision
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Verifier requests evaluation. The server decides the result from current facts.
+    Cancel:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: cancel
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Coordinator stops unfinished work and revokes existing invitations and leases.
+    Supersede:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+          const: supersede
+        task_id:
+          $ref: '#/components/schemas/Identifier'
+        expected_version:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        input:
+          type: object
+          additionalProperties: false
+          properties:
+            replacement_id:
+              $ref: '#/components/schemas/Identifier'
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 500
+          required:
+          - replacement_id
+          - reason
+      required:
+      - operation
+      - task_id
+      - expected_version
+      - input
+      description: Coordinator links a distinct authorized successor without creating a cycle.
+    Command:
+      oneOf:
+      - $ref: '#/components/schemas/CreateTask'
+      - $ref: '#/components/schemas/AcceptProposal'
+      - $ref: '#/components/schemas/Assign'
+      - $ref: '#/components/schemas/Claim'
+      - $ref: '#/components/schemas/Renew'
+      - $ref: '#/components/schemas/Checkpoint'
+      - $ref: '#/components/schemas/OfferHandoff'
+      - $ref: '#/components/schemas/AcceptHandoff'
+      - $ref: '#/components/schemas/DeclineHandoff'
+      - $ref: '#/components/schemas/Release'
+      - $ref: '#/components/schemas/Block'
+      - $ref: '#/components/schemas/Unblock'
+      - $ref: '#/components/schemas/RequestReview'
+      - $ref: '#/components/schemas/Review'
+      - $ref: '#/components/schemas/AttachEvidence'
+      - $ref: '#/components/schemas/Evaluate'
+      - $ref: '#/components/schemas/Cancel'
+      - $ref: '#/components/schemas/Supersede'
+      discriminator:
+        propertyName: operation
+        mapping:
+          create_task: '#/components/schemas/CreateTask'
+          accept_proposal: '#/components/schemas/AcceptProposal'
+          assign: '#/components/schemas/Assign'
+          claim: '#/components/schemas/Claim'
+          renew: '#/components/schemas/Renew'
+          checkpoint: '#/components/schemas/Checkpoint'
+          offer_handoff: '#/components/schemas/OfferHandoff'
+          accept_handoff: '#/components/schemas/AcceptHandoff'
+          decline_handoff: '#/components/schemas/DeclineHandoff'
+          release: '#/components/schemas/Release'
+          block: '#/components/schemas/Block'
+          unblock: '#/components/schemas/Unblock'
+          request_review: '#/components/schemas/RequestReview'
+          review: '#/components/schemas/Review'
+          attach_evidence: '#/components/schemas/AttachEvidence'
+          evaluate: '#/components/schemas/Evaluate'
+          cancel: '#/components/schemas/Cancel'
+          supersede: '#/components/schemas/Supersede'

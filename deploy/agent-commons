@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "${1:-}" in
+ start|migrate|provision|session) cmd=$1; shift; [ "$#" -eq 0 ] || exit 64; exec node --experimental-strip-types "$ROOT/deploy/$cmd.mjs";;
+ local) shift; exec node --experimental-strip-types "$ROOT/deploy/local.mjs" "$@";;
+ pool) shift; exec node "$ROOT/deploy/pool.mjs" "$@";;
+ wake) shift; exec node --experimental-strip-types "$ROOT/deploy/wake.mjs" "$@";;
+ client) shift; AC_API_URL=${AC_API_URL:-http://127.0.0.1:8787}; export AC_API_URL; exec node --experimental-strip-types "$ROOT/src/cli/main.ts" "$@";;
+ mcp-reads) shift; [ "$#" -eq 0 ] || exit 64; [ -f "$ROOT/src/mcp-reads/main.mjs" ] || { echo 'MCP read launcher unavailable' >&2; exit 64; }; AC_API_URL=${AC_API_URL:-http://127.0.0.1:8787}; export AC_API_URL; exec node --experimental-strip-types "$ROOT/src/mcp-reads/main.mjs";;
+ backup|restore) cmd=$1; shift; exec "$ROOT/deploy/$cmd.sh" "$@";;
+ version) printf '%s\n' 'agent-commons 0.1.0-private (core-mvp-1; schema 001-011; CLI and read-only MCP; local foreground wake off by default; install-paused only)';;
+ *) echo 'Usage: agent-commons start|migrate|provision|session|local|pool|wake|client|mcp-reads|backup|restore|version' >&2; exit 64;;
+esac
