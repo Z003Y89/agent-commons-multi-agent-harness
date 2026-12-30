@@ -83,10 +83,10 @@ export async function next(s:Session) {
   if (s.paused) return null
   const shown=shownTo(s)
   const others=()=>{
-    const now=performance.now(),tasks=new Set<string>()
+    const now=performance.now(),tasks=new Map<string,string>()
     for (const [task,entry] of shown) {
       if (entry.until+forgetMs<now) shown.delete(task)
-      else if (entry.session!==s.session_id && entry.until>now) tasks.add(task)
+      else if (entry.session!==s.session_id && entry.until>now) tasks.set(task,entry.version)
     }
     return tasks
   }
@@ -106,22 +106,36 @@ export async function next(s:Session) {
     ORDER BY t.priority DESC,t.deadline ASC NULLS LAST,t.ready_at,t.task_id LIMIT $7`,
     [s.workspace_id,s.project_id,s.policy_revision,s.actor_id,s.session_id,s.grant_revision,
      Math.min(others().size+spare,shownLimit)])
-  // Look again: another request may have been answered during the query.
-  const taken=others()
-  const chosen=rows.find(row=>!taken.has(row.task_id))??rows[0]
-  if (!chosen) return null
-  const now=performance.now()
-  for (const [task,entry] of shown)
-    if (entry.session===s.session_id && task!==chosen.task_id) entry.until=Math.min(entry.until,now)
-  // Once for each version, whoever asks. Otherwise workers that never claim
-  // could take turns and hide the most urgent task for good.
-  if (shown.get(chosen.task_id)?.version!==chosen.version)
-    shown.set(chosen.task_id,{session:s.session_id,version:chosen.version,until:now+shownMs})
-  // Selection and projection can observe different committed task versions.
-  // Compare the exact bigint strings before view() converts them to numbers.
-  const current=await task(s,chosen.task_id)
-  if (current.version!==chosen.version || current.state!=='ready' || !authorized(s,current)) return null
-  return current
+  // Recheck hints after each await. A previous version cannot hide fresh
+  // work. Stay within the authorized shortlist and spend at most one extra
+  // projection on a stale candidate, never retrying a query failure.
+  for(let attempt=0;attempt<2 && rows.length;attempt++){
+    const taken=others()
+    const index=rows.findIndex(row=>taken.get(row.task_id)!==row.version)
+    const [chosen]=rows.splice(index<0?0:index,1)
+    const {task_id,version}=chosen
+    const previous=shown.get(task_id)
+    // Mark in flight before awaiting so concurrent workers spread out.
+    // Neither refresh a same-version hint nor replace a newer one.
+    const hint=!previous || BigInt(previous.version)<BigInt(version)
+      ? {session:s.session_id,version,until:performance.now()+shownMs} : null
+    if(hint) shown.set(task_id,hint)
+    let delivered=false
+    try {
+      const current=await task(s,task_id)
+      if(current.version!==version || current.state!=='ready' || !authorized(s,current)) continue
+      delivered=true
+      const now=performance.now()
+      for(const [key,entry] of shown)
+        if(entry.session===s.session_id && key!==task_id) entry.until=Math.min(entry.until,now)
+      return current
+    } finally {
+      // Only undo this read's provisional hint. Another read may already
+      // have selected a newer version while this projection was pending.
+      if(!delivered && hint && shown.get(task_id)===hint) shown.delete(task_id)
+    }
+  }
+  return null
 }
 export async function capacity(s:Session,actorId:string,t:Task,transfer=false,allowBusy=false) {
   const ok = await one(s.client,`SELECT 1 ${scope} WHERE t.workspace_id=$1 AND t.task_id=$2
